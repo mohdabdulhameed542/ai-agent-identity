@@ -8,7 +8,7 @@
 
 ## Token policy
 
-- Bind each access token to one resource. Have the resource validate issuer, signature, audience, and expiry before it looks at permissions.
+- Bind each access token to one resource. Have the resource validate issuer, signature, audience, and expiry before it looks at permissions. For an opaque reference token, which has no signature the resource can check, the resource calls the authorization server's introspection endpoint instead and applies the result.
 - Derive scopes from the tools the approved task needs, and check every tool call against them, down to the specific object and action where that applies.
 - Keep lifetimes as short as the operation allows. Request a fresh token for a later operation and drop the old one when the task ends.
 - Keep credentials and tokens out of prompts, tool results, model memory, and logs.

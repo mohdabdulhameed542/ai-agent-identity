@@ -8,7 +8,7 @@ Azure creates the service principal for a system-assigned identity when you enab
 
 A user-assigned identity is a standalone resource. Create it and its role assignments ahead of time, then attach it to several resources that need the same access. This suits replicas of one agent. Independent agents that happen to need the same permissions still get their own identity, per [Workload identity principles](01-principles.md). Microsoft recommends it for rapidly created resources, because many system-assigned identities created in a short time can hit Entra object-creation rate limits. The cost is a wider blast radius: every resource that carries the identity gets all its permissions, and deleting the identity is a manual step. [Best practice recommendations](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations)
 
-Role assignments are not removed when either kind of identity is deleted, so clean up orphaned assignments (shown as `Identity not found` in the portal) before they count against the subscription limit.
+Role assignments are not removed when either kind of identity is deleted, so clean up orphaned assignments (shown as `Identity not found` in the portal) because they keep counting against the subscription's role assignment limit until they are deleted.
 
 ## Requesting a token
 
