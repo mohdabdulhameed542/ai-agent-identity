@@ -1,26 +1,27 @@
 # Draft issues
 
-## Test unknown key IDs
+## Test the JWKS URL path
 
 **Labels** `good first issue`, `tests`
 
-Mint a token signed by the fixture key with a key ID absent from the JWKS. This covers failure during key selection.
+The tests only exercise a local JWKS file. Cover `TokenVerifier` with an HTTPS JWKS URL by serving the key document from a stub client, and check that a plain HTTP URL is rejected.
 
 **Acceptance criteria**
 
-- The authenticated tool call returns 401 and an `invalid_token` Bearer challenge.
-- The test uses the existing server fixture and adds no dependencies.
+- A token signed by the served key verifies.
+- An `http://` JWKS URL raises `ValueError`.
+- The test adds no dependencies.
 
-## Test audience matching with a trailing slash
+## Test the metadata route with a query string
 
 **Labels** `good first issue`, `tests`
 
-Cover a token minted for the configured resource URI with an extra trailing slash.
+The metadata route matches the exact path. Decide whether a query string should be accepted, implement the choice, and cover it.
 
 **Acceptance criteria**
 
-- The tool returns 401 with `invalid_token`.
-- The existing token for the exact resource URI still succeeds.
+- The tests state the behavior for `?x=1` and a trailing slash.
+- The existing metadata test still passes.
 
 ## Test metadata responses with a hostile Host header
 
@@ -42,4 +43,4 @@ Add a placeholder configuration example and match its names to the Terraform var
 **Acceptance criteria**
 
 - The example lists the required inputs and explains the optional branch input.
-- The example uses placeholders, and product statements cite URLs from the approved facts.
+- The example uses placeholders, and each product statement links to the vendor's documentation.

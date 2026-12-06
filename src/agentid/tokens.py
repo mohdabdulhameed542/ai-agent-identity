@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import jwt
@@ -55,8 +56,25 @@ class TokenVerifier:
             raise InvalidTokenError("Expected a single resource audience")
         if type(claims["exp"]) not in (int, float):
             raise InvalidTokenError("Expected a numeric expiry")
-        # A present scp claim takes precedence. Combining claims could add grants.
-        scopes = claims.get("scp", claims.get("scope", ""))
-        if not isinstance(scopes, str):
-            raise InvalidTokenError("Expected a space-separated scope string")
-        return frozenset(scope for scope in scopes.split(" ") if scope)
+        return _granted_scopes(claims)
+
+
+def _granted_scopes(claims: dict[str, Any]) -> frozenset[str]:
+    """Read grants from scp (delegated), then roles (app-only), then scope.
+
+    The first claim present wins. Combining claims could add grants.
+    """
+    if "scp" in claims:
+        return _split_scopes(claims["scp"])
+    roles = claims.get("roles")
+    if roles is not None:
+        if not isinstance(roles, list) or not all(isinstance(r, str) for r in roles):
+            raise InvalidTokenError("Expected roles to be a list of strings")
+        return frozenset(role for role in roles if role and " " not in role)
+    return _split_scopes(claims.get("scope", ""))
+
+
+def _split_scopes(value: object) -> frozenset[str]:
+    if not isinstance(value, str):
+        raise InvalidTokenError("Expected a space-separated scope string")
+    return frozenset(scope for scope in value.split(" ") if scope)

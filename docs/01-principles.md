@@ -2,19 +2,19 @@
 
 ## Credential order
 
-1. Start with workload federation or a managed identity. Set the trust to the specific workload and remove static credentials from the runtime.
-2. Use a certificate if the workload cannot federate or use a managed identity. Keep its private key outside model context and application configuration. Set an expiry and practice rotation.
-3. Treat a shared password as a last resort. Keep it in a secret store, limit who can retrieve it, and set a rotation and removal date.
+1. Federation or a managed identity comes first. The trust names one specific workload, and the runtime holds no static credential.
+2. A workload that can do neither can use a certificate. Its private key stays out of model context and application configuration, and it carries an expiry that gets exercised through rotation.
+3. A shared password is the last resort. It lives in a secret store with restricted retrieval, plus a rotation and removal date.
 
 ## Token policy
 
-- Bind each access token to one resource. Validate the issuer, signature, audience, and expiry at the resource before checking permissions.
-- Calculate scopes from the tools the approved task needs. Enforce the scope for every tool call and check the specific object and action where applicable.
-- Set the shortest lifetime that covers the operation. Acquire a fresh token for a later operation and release it when the task ends.
-- Keep credentials and tokens out of prompts, tool results, model memory, and logs.
+- Each access token is bound to one resource. The resource validates issuer, signature, audience, and expiry before it looks at permissions.
+- Scopes come from the tools the approved task needs, and every tool call is checked against them, down to the specific object and action where that applies.
+- Lifetimes should be as short as the operation allows. A later operation gets a fresh token, and the old one is dropped when the task ends.
+- Prompts, tool results, model memory, and logs never contain credentials or tokens.
 
 ## Ownership and delegation
 
-Give each agent its own identity, including distinct identities across environments. Assign a human sponsor or owner who can approve access, review grants and usage, and retire the identity.
+Every agent gets its own identity, and development, test, and production use different ones. A human sponsor owns each identity: that person approves access, reviews grants and usage, and retires it.
 
-For work on behalf of a person, record which principal delegated, which agent acted, and which policy authorized the action. Where the agent acts as itself, record its workload identity. Log the target resource, tool, scope, decision, timestamp, outcome, and correlation ID. Sanitize fields before logging and keep raw tokens and sensitive tool input out of the audit trail.
+For work on behalf of a person, record which principal delegated, which agent acted, and which policy authorized the action. Where the agent acts as itself, record its workload identity. Log the target resource, tool, scope, decision, timestamp, outcome, and correlation ID. Fields are sanitized before logging, and raw tokens and sensitive tool input never reach the audit trail.

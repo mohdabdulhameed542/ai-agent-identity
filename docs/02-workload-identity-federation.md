@@ -1,12 +1,12 @@
 # Workload identity federation
 
-A workflow presents an external token to a cloud trust boundary. Specify which issuer, subject, and audience the trust admits. Keep the permissions of the resulting identity scoped to the task.
+A workflow presents an external token to a cloud trust boundary. The trust admits specific issuers, subjects, and audiences, and the resulting identity should hold only what the task needs.
 
 ## GitHub Actions
 
-The job needs `id-token: write`. The issuer is `https://token.actions.githubusercontent.com`. The default audience is the URL of the repository owner. Available claims include `sub`, `aud`, `repository`, `ref`, `environment`, and `job_workflow_ref`. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
+A job must request `id-token: write`. The issuer is `https://token.actions.githubusercontent.com`. The default audience is the URL of the repository owner. Available claims include `sub`, `aud`, `repository`, `ref`, `environment`, and `job_workflow_ref`. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
 
-Repositories created after July 15, 2026 use the immutable default subject format. The branch example is `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH`. Use the exact `sub` for the trusted job. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
+Repositories created after July 15, 2026 default to an immutable subject format, for example `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH` for a branch. Trust the exact `sub` of the intended job.
 
 ## Entra
 
@@ -15,23 +15,23 @@ Use issuer `https://token.actions.githubusercontent.com` and the recommended aud
 | Job context | Subject example | Source |
 | --- | --- | --- |
 | Environment | `repo:ORG/REPO:environment:NAME` | [Entra trust setup](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust) |
-| Branch | `repo:ORG/REPO:ref:refs/heads/BRANCH` | [Entra trust setup](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust) |
-| Tag | `repo:ORG/REPO:ref:refs/tags/TAG` | [Entra trust setup](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust) |
+| Branch | `repo:ORG/REPO:ref:refs/heads/BRANCH` | same page |
+| Tag | `repo:ORG/REPO:ref:refs/tags/TAG` | same page |
 | Pull request | `repo:ORG/REPO:pull_request` | [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) |
-| Branch with immutable repository identifiers | `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH` | [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) |
+| Branch, immutable identifiers | `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH` | same page |
 
-GitHub documents `pull_request` and Microsoft Learn shows `pull-request`. Check the `sub` claim on a real job token in a trusted process before setting the credential. Keep the raw token out of logs. Branch and tag subjects require exact matching because pattern matching is unsupported. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc), [Entra trust setup](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust)
+The two pages spell the pull request subject differently: GitHub documents `pull_request` and Microsoft Learn shows `pull-request`. Inspect the `sub` claim of a real job token in a trusted process before creating the credential, and keep the raw token out of logs. Branch and tag subjects must match exactly because Entra does not support patterns for them.
 
-The [Entra sample](../samples/github-actions-oidc/) takes the full subject as an input. Its example workflow runs on `main`.
+In the [Entra sample](../samples/github-actions-oidc/), the full subject is a Terraform input, and the example workflow runs only on `main`.
 
 ## Google Cloud
 
 Workload identity federation exchanges external credentials using OAuth 2.0 token exchange and avoids service account keys. Set the GitHub issuer to `https://token.actions.githubusercontent.com/`, map `google.subject` to `assertion.sub`, and require a condition on `assertion.repository_owner` for the trusted organization. [Google Cloud federation](https://cloud.google.com/iam/docs/workload-identity-federation), [Deployment pipeline setup](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
 
-The [Google Cloud sample](../samples/gcp-wif/) also checks the repository and branch ref. It binds the selected repository principal set to the target service account.
+The [Google Cloud sample](../samples/gcp-wif/) adds a check on the repository and branch ref, then binds the selected repository's principal set to the target service account.
 
 ## AWS
 
-In the OIDC provider configuration, use the GitHub issuer `https://token.actions.githubusercontent.com`. The OIDC provider URL begins with `https://` and the audience is the configured client ID. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc), [AWS OIDC provider setup](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+An IAM OIDC provider for GitHub uses the issuer `https://token.actions.githubusercontent.com`. AWS requires the provider URL to begin with `https://`, and the audience is the configured client ID. See [AWS OIDC provider setup](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html). This repository has no AWS sample.
 
-For a branch-scoped trust policy, match the subject exactly to the intended job. A subject value for a `main` branch is `repo:ORG/REPO:ref:refs/heads/main`. For a repository using immutable subjects, use its identifier-bearing subject from the job. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
+A branch-scoped trust policy matches the subject exactly. For `main` the value is `repo:ORG/REPO:ref:refs/heads/main`, and a repository with immutable subjects uses the identifier-bearing form from its job token. Subject formats are listed in the [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc).

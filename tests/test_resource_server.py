@@ -60,7 +60,7 @@ def server(
             assert not thread.is_alive()
 
 
-def mint(key: rsa.RSAPrivateKey, **overrides: object) -> str:
+def claims_for(**overrides: object) -> dict[str, object]:
     claims: dict[str, object] = {
         "iss": ISSUER,
         "aud": RESOURCE,
@@ -68,7 +68,18 @@ def mint(key: rsa.RSAPrivateKey, **overrides: object) -> str:
         "scp": "status:read",
     }
     claims.update(overrides)
-    return jwt.encode(claims, key, algorithm="RS256", headers={"kid": KID})
+    return claims
+
+
+def encode(
+    key: rsa.RSAPrivateKey, claims: dict[str, object], kid: str | None = KID
+) -> str:
+    headers = {} if kid is None else {"kid": kid}
+    return jwt.encode(claims, key, algorithm="RS256", headers=headers)
+
+
+def mint(key: rsa.RSAPrivateKey, **overrides: object) -> str:
+    return encode(key, claims_for(**overrides))
 
 
 def request(
@@ -109,6 +120,7 @@ def test_bad_signature(server: ResourceServer, other_key: rsa.RSAPrivateKey) -> 
     "overrides",
     [
         {"iss": "https://other.example.com"},
+        {"iss": f"{ISSUER}/"},
         {"aud": "https://other.example.com"},
         {"aud": f"{RESOURCE}/downstream"},
         {"aud": [RESOURCE, f"{RESOURCE}/downstream"]},
@@ -117,6 +129,7 @@ def test_bad_signature(server: ResourceServer, other_key: rsa.RSAPrivateKey) -> 
     ],
     ids=[
         "wrong-issuer",
+        "issuer-trailing-slash",
         "wrong-audience",
         "downstream-token",
         "multiple-audiences",
@@ -132,6 +145,65 @@ def test_invalid_claims(
     response = request(server, token=mint(signing_key, **overrides))
     assert response.status == 401
     assert 'error="invalid_token"' in response.headers["WWW-Authenticate"]
+
+
+def without_scp(**overrides: object) -> dict[str, object]:
+    claims = claims_for(**overrides)
+    del claims["scp"]
+    return claims
+
+
+@pytest.mark.parametrize(
+    ("kid", "drop"),
+    [
+        ("unknown-key", ()),
+        (None, ()),
+        (KID, ("exp",)),
+        (KID, ("iss",)),
+        (KID, ("aud",)),
+    ],
+    ids=["unknown-kid", "missing-kid", "missing-exp", "missing-iss", "missing-aud"],
+)
+def test_missing_or_unknown_token_parts(
+    server: ResourceServer,
+    signing_key: rsa.RSAPrivateKey,
+    kid: str | None,
+    drop: tuple[str, ...],
+) -> None:
+    claims = claims_for()
+    for name in drop:
+        del claims[name]
+    response = request(server, token=encode(signing_key, claims, kid))
+    assert response.status == 401
+    assert 'error="invalid_token"' in response.headers["WWW-Authenticate"]
+
+
+def test_audience_trailing_slash(
+    server: ResourceServer, signing_key: rsa.RSAPrivateKey
+) -> None:
+    assert request(server, token=mint(signing_key, aud=f"{RESOURCE}/")).status == 401
+    assert request(server, token=mint(signing_key)).status == 200
+
+
+def test_app_only_roles(server: ResourceServer, signing_key: rsa.RSAPrivateKey) -> None:
+    token = encode(signing_key, without_scp(roles=["status:read"]))
+    assert request(server, token=token).status == 200
+    other = request(server, path="/tools/report", token=token)
+    assert other.status == 403
+
+
+def test_scp_takes_precedence_over_roles(
+    server: ResourceServer, signing_key: rsa.RSAPrivateKey
+) -> None:
+    token = mint(signing_key, scp="status:read", roles=["report:read"])
+    assert request(server, path="/tools/report", token=token).status == 403
+
+
+def test_malformed_roles(
+    server: ResourceServer, signing_key: rsa.RSAPrivateKey
+) -> None:
+    token = encode(signing_key, without_scp(roles="status:read"))
+    assert request(server, token=token).status == 401
 
 
 def test_missing_scope(server: ResourceServer, signing_key: rsa.RSAPrivateKey) -> None:
