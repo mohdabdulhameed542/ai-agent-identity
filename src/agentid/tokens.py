@@ -70,7 +70,9 @@ def _granted_scopes(claims: dict[str, Any]) -> frozenset[str]:
     if roles is not None:
         if not isinstance(roles, list) or not all(isinstance(r, str) for r in roles):
             raise InvalidTokenError("Expected roles to be a list of strings")
-        return frozenset(role for role in roles if role and " " not in role)
+        if any(" " in role for role in roles):
+            raise InvalidTokenError("Expected role values without spaces")
+        return frozenset(role for role in roles if role)
     return _split_scopes(claims.get("scope", ""))
 
 

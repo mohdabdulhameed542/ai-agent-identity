@@ -17,20 +17,24 @@ In PowerShell, activate the environment with `./.venv/Scripts/Activate.ps1`.
 
 ### MCP resource server
 
-Use an issuer and its public JWKS file. Substitute your issuer for the example URI, or pass `--jwks-url` with the public HTTPS JWKS URL.
+`mint.py` creates a throwaway RSA key in memory, writes the matching public JWKS, and prints a ten-minute access token for the loopback audience. The private key is never written to disk, and `jwks.json` and `token.txt` are ignored by Git.
 
 ```sh
+python samples/mcp-resource-server/mint.py --issuer https://issuer.example.com --jwks-file jwks.json > token.txt
 python samples/mcp-resource-server/serve.py --issuer https://issuer.example.com --jwks-file jwks.json
 ```
 
-From another terminal, fetch the metadata and request a tool without a token. On Windows, use `curl.exe` if `curl` resolves to a PowerShell alias.
+To verify against a real issuer instead, pass its public HTTPS JWKS URL to `serve.py` with `--jwks-url`.
+
+From another terminal, fetch the metadata, request a tool without a token, and then request it with the minted token. The first two calls return the discovery document and a 401 challenge, and the last returns 200. On Windows, use `curl.exe` if `curl` resolves to a PowerShell alias, and read the token with `$(Get-Content token.txt)`.
 
 ```sh
 curl -i http://127.0.0.1:8000/.well-known/oauth-protected-resource
 curl -i -X POST http://127.0.0.1:8000/tools/status
+curl -i -X POST -H "Authorization: Bearer $(cat token.txt)" http://127.0.0.1:8000/tools/status
 ```
 
-For an authenticated request, send a test access token in the `Authorization` header using the Bearer scheme. Use RS256 with a `kid` from the JWKS, the configured issuer, an expiry, and the exact audience `http://127.0.0.1:8000` for the default port. The status tool requires `status:read` and the report tool requires `report:read`. Run `pytest tests/test_resource_server.py` to exercise successful requests and rejection paths with a test key and local tokens.
+The status tool requires `status:read` and the report tool requires `report:read`. Pass `--scp status:read` to `mint.py` to see a 403 from `/tools/report`. Run `pytest tests/test_resource_server.py` for the full set of rejection paths.
 
 ### Token narrowing
 
@@ -49,7 +53,7 @@ Pass the tools needed for one task. The example prints the sorted scope set and 
 ### GitHub Actions to Google Cloud
 
 1. In `samples/gcp-wif`, run `terraform init -backend=false` and `terraform validate`.
-2. For a live run, supply `project_id`, `github_owner`, `github_repository` (short name), and `service_account_id` (full resource name of an existing service account). Set `github_branch` if the trusted branch differs from `main`. Review `terraform plan` and apply the configuration with an authorized deployment identity.
+2. For a live run, supply `project_id`, `github_owner_id` and `github_repository_id` (the numeric IDs shown by the GitHub API as `owner.id` and `id` for the repository), and `service_account_id` (full resource name of an existing service account). Set `github_branch` if the trusted branch differs from `main`, and `workload_identity_pool_id` if a pool with the default ID was deleted in the last 30 days. Review `terraform plan` and apply the configuration with an authorized deployment identity.
 3. Use the `workload_identity_provider` output and target service account in the target repository's authentication workflow. Follow the [Google Cloud pipeline guide](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
 
 ## Requirements and permissions
@@ -72,13 +76,13 @@ The verifier reads grants from `scp` for delegated tokens, from `roles` for app-
 | --- | --- |
 | [Workload identity principles](docs/01-principles.md) | [Token narrowing](samples/token-narrowing/) |
 | [Workload identity federation](docs/02-workload-identity-federation.md) | [Entra and GitHub Actions](samples/github-actions-oidc/), [Google Cloud](samples/gcp-wif/) |
-| [Managed identities](docs/03-managed-identities.md) | |
-| [Microsoft Entra Agent ID](docs/04-entra-agent-id.md) | |
+| [Managed identities](docs/03-managed-identities.md) | [Entra login workflow](samples/github-actions-oidc/) for the federated credential pattern |
+| [Microsoft Entra Agent ID](docs/04-entra-agent-id.md) | [Verifier claim handling](src/agentid/tokens.py) for `scp` and `roles` |
 | [MCP authorization](docs/05-mcp-authorization.md) | [Resource server](samples/mcp-resource-server/) |
 | [Threat model](docs/06-threat-model.md) | [Authorization and scope tests](tests/) |
 
 ## Limitations
 
-The resource server is a loopback demonstration with fixed tool routes. It covers authorization checks and discovery metadata, and leaves out the MCP protocol transport, the authorization server, token issuance, revocation, and persistent auditing. Restart after replacing a local JWKS file.
+The resource server is a loopback demonstration with fixed tool routes, and it speaks plain `http` on 127.0.0.1. [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) defines a resource identifier as an `https` URL, so a deployed resource should be served over TLS with an `https` resource URI. It covers authorization checks and discovery metadata, and leaves out the MCP protocol transport, the authorization server, token issuance, revocation, and persistent auditing. Restart after replacing a local JWKS file.
 
 The scope helper computes a set from a static map. The caller still needs to authorize the task and request a token. Terraform validation checks the configuration locally. Live federation depends on the repository, trust policy, and cloud permissions you supply.

@@ -26,9 +26,9 @@ In the [Entra sample](../samples/github-actions-oidc/), the full subject is a Te
 
 ## Google Cloud
 
-Workload identity federation exchanges external credentials using OAuth 2.0 token exchange and avoids service account keys. Set the GitHub issuer to `https://token.actions.githubusercontent.com/`, map `google.subject` to `assertion.sub`, and require a condition on `assertion.repository_owner` for the trusted organization. [Google Cloud federation](https://cloud.google.com/iam/docs/workload-identity-federation), [Deployment pipeline setup](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
+Workload identity federation exchanges external credentials using OAuth 2.0 token exchange and avoids service account keys. Set the GitHub issuer to `https://token.actions.githubusercontent.com/`, map `google.subject` to `assertion.sub`, and map the claims you will use in conditions and bindings. Google recommends the numeric `repository_owner_id` and `repository_id` claims over the name-based `repository_owner` and `repository` claims, because names can be reused or typosquatted and IDs cannot. [Google Cloud federation](https://cloud.google.com/iam/docs/workload-identity-federation), [Deployment pipeline setup](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
 
-The [Google Cloud sample](../samples/gcp-wif/) adds a check on the repository and branch ref, then binds the selected repository's principal set to the target service account.
+The [Google Cloud sample](../samples/gcp-wif/) conditions on the numeric owner ID, the numeric repository ID and the branch ref, then binds the principal set for that repository ID to the target service account. Pool IDs stay reserved for 30 days after a pool is deleted, so the pool ID is a variable. See [pool management](https://cloud.google.com/iam/docs/manage-workload-identity-pools-providers).
 
 ## AWS
 

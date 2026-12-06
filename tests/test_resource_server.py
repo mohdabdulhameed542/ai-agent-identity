@@ -199,6 +199,13 @@ def test_scp_takes_precedence_over_roles(
     assert request(server, path="/tools/report", token=token).status == 403
 
 
+def test_roles_entry_with_space(
+    server: ResourceServer, signing_key: rsa.RSAPrivateKey
+) -> None:
+    token = encode(signing_key, without_scp(roles=["status:read report:read"]))
+    assert request(server, token=token).status == 401
+
+
 def test_malformed_roles(
     server: ResourceServer, signing_key: rsa.RSAPrivateKey
 ) -> None:
@@ -207,7 +214,7 @@ def test_malformed_roles(
 
 
 def test_missing_scope(server: ResourceServer, signing_key: rsa.RSAPrivateKey) -> None:
-    token = mint(signing_key, scope="report:read")
+    token = mint(signing_key, scp="status:read")
     response = request(server, path="/tools/report", token=token)
     assert response.status == 403
     challenge = response.headers["WWW-Authenticate"]

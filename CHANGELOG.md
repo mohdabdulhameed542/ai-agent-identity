@@ -4,7 +4,11 @@
 
 ### Added
 
-- Workload identity, delegation, and threat model guides.
-- A scope-protected HTTP resource server and a task-to-scope helper.
-- Terraform samples for GitHub Actions federation to Entra and Google Cloud.
-- Local tests and CI checks for Python and Terraform.
+- Guides on workload identity principles, federation, managed identities, Entra Agent ID, MCP authorization, and a threat model.
+- A scope-protected HTTP resource server, a task-to-scope helper, and `mint.py`, which writes a test JWKS and prints a matching token for local requests.
+- Terraform for GitHub Actions federation to Entra ID, and to Google Cloud with numeric owner and repository ID conditions.
+- Python and Terraform checks in CI.
+
+### Security
+
+- Tokens whose `roles` contain a value with a space are rejected rather than filtered.

@@ -14,14 +14,30 @@ variable "project_id" {
   description = "Project that will contain the workload identity pool."
 }
 
-variable "github_owner" {
+variable "github_owner_id" {
   type        = string
-  description = "GitHub organization that owns the trusted repository."
+  description = "Numeric ID of the GitHub organization or user that owns the trusted repository (the repository_owner_id claim)."
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be a numeric GitHub account ID."
+  }
 }
 
-variable "github_repository" {
+variable "github_repository_id" {
   type        = string
-  description = "Short name of the trusted repository."
+  description = "Numeric ID of the trusted repository (the repository_id claim)."
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "github_repository_id must be a numeric GitHub repository ID."
+  }
+}
+
+variable "workload_identity_pool_id" {
+  type        = string
+  description = "Pool ID, 4 to 32 lowercase letters, digits or hyphens, not starting with gcp-. A deleted pool keeps its ID for 30 days, so change this value when re-creating a pool."
+  default     = "github-actions"
 }
 
 variable "github_branch" {
@@ -36,13 +52,12 @@ variable "service_account_id" {
 }
 
 locals {
-  repository = "${var.github_owner}/${var.github_repository}"
-  ref        = "refs/heads/${var.github_branch}"
+  ref = "refs/heads/${var.github_branch}"
 }
 
 resource "google_iam_workload_identity_pool" "github" {
   project                   = var.project_id
-  workload_identity_pool_id = "github-actions"
+  workload_identity_pool_id = var.workload_identity_pool_id
 }
 
 # https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
@@ -52,12 +67,13 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   workload_identity_pool_provider_id = "github"
 
   attribute_mapping = {
-    "google.subject"       = "assertion.sub"
-    "attribute.repository" = "assertion.repository"
+    "google.subject"                = "assertion.sub"
+    "attribute.repository_id"       = "assertion.repository_id"
+    "attribute.repository_owner_id" = "assertion.repository_owner_id"
   }
   attribute_condition = join(" && ", [
-    "assertion.repository_owner == ${jsonencode(var.github_owner)}",
-    "assertion.repository == ${jsonencode(local.repository)}",
+    "assertion.repository_owner_id == ${jsonencode(var.github_owner_id)}",
+    "assertion.repository_id == ${jsonencode(var.github_repository_id)}",
     "assertion.ref == ${jsonencode(local.ref)}",
   ])
 
@@ -70,7 +86,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 resource "google_service_account_iam_member" "github" {
   service_account_id = var.service_account_id
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${local.repository}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.github_repository_id}"
 }
 
 output "workload_identity_provider" {

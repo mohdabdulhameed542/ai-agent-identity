@@ -8,9 +8,9 @@ Include what you found, how to reproduce it, and the impact you expect. You shou
 
 ## Scope
 
-In scope: code, scripts, templates and detection content in this repository.
+In scope: the token verifier and resource server in `src/agentid`, the scripts under `samples/`, the Terraform for GitHub Actions federation to Microsoft Entra ID and Google Cloud, and the workflow template. Examples include a token that passes verification when it should not, a scope check that can be bypassed, and a trust condition in the Terraform that is broader than documented.
 
-Out of scope: vulnerabilities in Microsoft, Okta, Google Cloud, AWS or other vendor services. Report those to the vendor.
+Out of scope: vulnerabilities in GitHub, Microsoft Entra ID, Google Cloud, or their SDKs and providers. Report those to the vendor.
 
 ## Supported versions
 

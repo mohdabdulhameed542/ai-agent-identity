@@ -19,3 +19,7 @@ Thumbs.db
 .DS_Store
 .terraform/
 *.tfstate*
+
+# Local JWKS and tokens from samples/mcp-resource-server/mint.py
+jwks.json
+token.txt

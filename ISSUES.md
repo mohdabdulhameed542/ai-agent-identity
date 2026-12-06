@@ -1,46 +1,30 @@
-# Draft issues
+# Good first issues
 
 ## Test the JWKS URL path
 
-**Labels** `good first issue`, `tests`
+Labels: `good first issue`, `tests`
 
 The tests only exercise a local JWKS file. Cover `TokenVerifier` with an HTTPS JWKS URL by serving the key document from a stub client, and check that a plain HTTP URL is rejected.
 
-**Acceptance criteria**
+Done when a token signed by the served key verifies, an `http://` URL raises `ValueError`, and no dependency is added.
 
-- A token signed by the served key verifies.
-- An `http://` JWKS URL raises `ValueError`.
-- The test adds no dependencies.
+## Decide how the metadata route treats a query string
 
-## Test the metadata route with a query string
+Labels: `good first issue`, `tests`
 
-**Labels** `good first issue`, `tests`
+The metadata route matches the exact path. Choose whether `?x=1` and a trailing slash should be accepted, implement that choice, and pin it with tests.
 
-The metadata route matches the exact path. Decide whether a query string should be accepted, implement the choice, and cover it.
-
-**Acceptance criteria**
-
-- The tests state the behavior for `?x=1` and a trailing slash.
+- The tests state the behavior for both cases.
 - The existing metadata test still passes.
 
-## Test metadata responses with a hostile Host header
+## Hostile Host header
 
-**Labels** `good first issue`, `tests`
+Labels: `good first issue`, `tests`, `security`
 
-Send an authorization request with a Host header for a different origin and verify discovery still uses the configured resource.
-
-**Acceptance criteria**
-
-- The 401 challenge contains the configured resource's metadata URL.
-- The supplied host never appears in the challenge.
+Send an unauthenticated request whose Host header names a different origin. The 401 challenge must still point at the configured resource's metadata URL and must not echo the supplied host.
 
 ## Document the Google Cloud Terraform inputs
 
-**Labels** `good first issue`, `documentation`
+Labels: `good first issue`, `documentation`
 
-Add a placeholder configuration example and match its names to the Terraform variables.
-
-**Acceptance criteria**
-
-- The example lists the required inputs and explains the optional branch input.
-- The example uses placeholders, and each product statement links to the vendor's documentation.
+Add a `terraform.tfvars.example` in `samples/gcp-wif` with placeholder values for `project_id`, `github_owner_id`, `github_repository_id`, `service_account_id`, and the optional branch and pool ID. Show how to look up the two numeric IDs, and link each product statement to Google's documentation.
