@@ -4,7 +4,7 @@ A protected MCP server acts as an OAuth 2.1 resource server. The authorization m
 
 ## Discovery and token request
 
-1. The resource server must publish OAuth 2.0 Protected Resource Metadata (RFC 9728). A 401 Bearer challenge can direct the client there with `resource_metadata`.
+1. The resource server must publish OAuth 2.0 Protected Resource Metadata (RFC 9728). A 401 Bearer challenge can direct the client there with `resource_metadata`. When the challenge has no `resource_metadata` parameter, the client requests the RFC 9728 well-known URI built from the MCP server URL (`/.well-known/oauth-protected-resource`, with the server's path appended for path-based servers) to find the authorization server.
 2. The authorization server must publish RFC 8414 metadata or OpenID Connect Discovery. The client must support both discovery methods.
 3. The client must implement Resource Indicators (RFC 8707) and send the `resource` parameter in both authorization and token requests. The authorization code flow uses PKCE. [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
