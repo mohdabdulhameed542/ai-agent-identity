@@ -8,11 +8,13 @@ An agent user is a subtype of user. An agent identity can have at most one agent
 
 ## OAuth flows
 
-| Scenario | Flow | Source |
-| --- | --- | --- |
-| Local agent | Authorization code with PKCE, as a public client | [Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols) |
-| Hosted agent acting for a user | On-Behalf-Of | [Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols) |
-| Hosted agent acting as itself | Client credentials (app-only) | [Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols) |
+[Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols) describes these flows.
+
+| Scenario | Flow |
+| --- | --- |
+| Local agent | Authorization code with PKCE, as a public client |
+| Hosted agent acting for a user | On-Behalf-Of |
+| Hosted agent acting as itself | Client credentials (app-only) |
 
 Production blueprints should authenticate with a managed identity plus a federated identity credential, or with a certificate. Shared client passwords are not suitable there. [Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols)
 
