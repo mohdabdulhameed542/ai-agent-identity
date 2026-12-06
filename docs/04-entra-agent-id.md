@@ -16,7 +16,7 @@ An agent user is a subtype of user. An agent identity can have at most one agent
 
 Production blueprints should authenticate with a managed identity plus a federated identity credential, or with a certificate. Shared client passwords are not suitable there. [Agent OAuth protocols](https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols)
 
-The two token types carry grants in different claims. Delegated tokens, such as those from the On-Behalf-Of flow, carry scopes in `scp`. App-only tokens from client credentials carry application permissions in `roles` and have no `scp`. The sample verifier in `src/agentid/tokens.py` reads `scp` first, then `roles`, then `scope`. See the [access token claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference).
+The two token types carry grants in different claims. Delegated tokens, such as those from the On-Behalf-Of flow, carry scopes in `scp`. App-only tokens from client credentials have no `scp`. Their `roles` claim lists the granted app roles when any are granted, so an app-only token can lack it, and a role-protected endpoint must reject tokens without the required role. To tell app-only tokens from delegated ones, check `idtyp` or whether `scp` is present. The sample verifier in `src/agentid/tokens.py` reads `scp` first, then `roles`, then `scope`. See the [access token claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference).
 
 ## Blocked roles and permissions
 
